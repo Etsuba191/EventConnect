@@ -12,6 +12,10 @@ Each card links to `/events/:eventId`. The details route reads the event from th
 
 ## Registration demo
 
-The details page includes a form requiring a name and a valid email address. Errors are shown inline and submitted values are trimmed. A successful submission displays an accessible confirmation and stores a small registration marker in browser `localStorage` to prevent duplicate demo registrations on that device.
+The details page includes a form requiring a name and a valid email address. Errors are shown inline and submitted values are trimmed. A successful submission displays an accessible confirmation and stores the submitted name and email in browser `localStorage` to prevent duplicate demo registrations on that device. The confirmation explicitly tells users that the data remains in this browser and is not sent to a server. It survives refreshes in the same browser, but is not available on another browser/device and is removed if that browser's site data is cleared.
 
-This is intentionally a frontend-only demonstration. It does not send personal information, process payments, contact an organizer, or create a real registration.
+This is intentionally a frontend-only demonstration. It does not create a server-side registration, send confirmation, contact an organizer, reserve capacity, or process payments. Because it stores personal details in browser storage, it must not be used for real registrations.
+
+## Browser test evidence
+
+Manual browser test results and limitations are recorded in [week-3-test-cases.md](./week-3-test-cases.md). Screenshots of no-result search/filter states and registration validation/success are in [screenshots/](./screenshots/).

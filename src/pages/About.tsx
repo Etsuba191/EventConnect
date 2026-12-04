@@ -1,6 +1,12 @@
 import { Link } from 'react-router-dom'
+import { usePageMetadata } from '../hooks/usePageMetadata'
 
 function About() {
+  usePageMetadata(
+    'About | EventConnect',
+    'Learn about EventConnect, a community event discovery demonstration built around fictional sample events.',
+  )
+
   return (
     <section className="about-page">
       <div className="about-hero">

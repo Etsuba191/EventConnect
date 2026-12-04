@@ -1,17 +1,49 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getEventById } from '../data/events'
+import EventDataState from '../components/EventDataState'
+import EventImage from '../components/EventImage'
+import { getEventById, loadEvents, type EventLoader } from '../data/events'
+import { useEventData } from '../hooks/useEventData'
+import { usePageMetadata } from '../hooks/usePageMetadata'
 
 type Registration = { name: string; email: string }
 type FormErrors = Partial<Record<keyof Registration, string>>
+type EventDetailsProps = { loader?: EventLoader }
 
-function EventDetails() {
+function readRegistration(key: string) {
+  try {
+    return { status: 'available' as const, registered: Boolean(window.localStorage.getItem(key)) }
+  } catch {
+    return { status: 'unavailable' as const, registered: false }
+  }
+}
+
+function EventDetails({ loader = loadEvents }: EventDetailsProps) {
   const { eventId } = useParams()
-  const event = eventId ? getEventById(eventId) : undefined
+  const { state, retry } = useEventData(loader)
   const [form, setForm] = useState<Registration>({ name: '', email: '' })
   const [errors, setErrors] = useState<FormErrors>({})
   const [submitted, setSubmitted] = useState(false)
+  const [storageError, setStorageError] = useState<string>()
+  const event = state.status === 'success' && eventId ? getEventById(state.events, eventId) : undefined
+  const pageTitle = state.status === 'error'
+    ? 'Events unavailable | EventConnect'
+    : state.status === 'success'
+      ? event ? `${event.title} | EventConnect` : 'Event not found | EventConnect'
+      : 'Loading event | EventConnect'
+  const pageDescription = state.status === 'success' && event
+    ? event.description
+    : 'View EventConnect event details and demo registration availability.'
+  usePageMetadata(pageTitle, pageDescription)
+
+  if (state.status !== 'success') {
+    return (
+      <section className="details-page">
+        <EventDataState state={state} onRetry={retry} />
+      </section>
+    )
+  }
 
   if (!event) {
     return (
@@ -25,7 +57,7 @@ function EventDetails() {
   }
 
   const registrationKey = `eventconnect-registration-${event.id}`
-  const isRegistered = Boolean(localStorage.getItem(registrationKey))
+  const registrationState = readRegistration(registrationKey)
 
   const validate = () => {
     const nextErrors: FormErrors = {}
@@ -39,7 +71,12 @@ function EventDetails() {
   const handleSubmit = (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault()
     if (!validate()) return
-    localStorage.setItem(registrationKey, JSON.stringify({ name: form.name.trim(), email: form.email.trim() }))
+    try {
+      window.localStorage.setItem(registrationKey, JSON.stringify({ name: form.name.trim(), email: form.email.trim() }))
+    } catch {
+      setStorageError('This browser blocked local storage, so the demo registration could not be saved.')
+      return
+    }
     setSubmitted(true)
   }
 
@@ -48,7 +85,7 @@ function EventDetails() {
       <Link to="/events" className="back-link">← Back to all events</Link>
       <div className="details-layout">
         <div>
-          <img className="details-image" src={event.image} alt={event.title} />
+          <EventImage className="details-image" src={event.image} alt={event.title} />
           <div className="details-copy">
             <span className="event-category static-category">{event.category}</span>
             <h1>{event.title}</h1>
@@ -59,16 +96,22 @@ function EventDetails() {
           <h2>Event information</h2>
           <dl className="details-list">
             <div><dt>Date</dt><dd>{event.date}</dd></div>
-            <div><dt>Time</dt><dd>{event.startTime} – {event.endTime}</dd></div>
-            <div><dt>Location</dt><dd>{event.location} ({event.format})</dd></div>
+            <div><dt>Time</dt><dd>{event.startTime || event.endTime ? `${event.startTime ?? ''}${event.startTime && event.endTime ? ' – ' : ''}${event.endTime ?? ''}` : 'Time not specified'}</dd></div>
+            <div><dt>Location</dt><dd>{event.location} ({event.format ?? 'Format not specified'})</dd></div>
             <div><dt>Organizer</dt><dd>{event.organizer}</dd></div>
-            <div><dt>Price</dt><dd>{event.price === 0 ? 'Free' : `$${event.price}`}</dd></div>
+            <div><dt>Price</dt><dd>{event.price === undefined ? 'Price not specified' : event.price === 0 ? 'Free' : `$${event.price}`}</dd></div>
           </dl>
-          <div className="demo-note">{event.registrationNote}</div>
-          {isRegistered || submitted ? (
+          {event.registrationNote && <div className="demo-note">{event.registrationNote}</div>}
+          {registrationState.status === 'unavailable' ? (
+            <div className="storage-error" role="alert">Browser storage is unavailable. The demo registration cannot be saved on this device.</div>
+          ) : storageError ? (
+            <div className="storage-error" role="alert">{storageError}</div>
+          ) : !event.registrationAvailable ? (
+            <div className="success-message" role="status">Registration is currently unavailable for this sample event.</div>
+          ) : registrationState.registered || submitted ? (
             <div className="success-message" role="status">
               <strong>You are registered for this demo event.</strong>
-              <span>Confirmation saved on this device for demonstration purposes.</span>
+              <span>Your name and email are saved in this browser only. No registration is sent to a server.</span>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate>

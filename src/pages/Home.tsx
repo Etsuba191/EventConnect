@@ -1,8 +1,20 @@
 import '../App.css'
 import { Link } from 'react-router-dom'
-import { events } from '../data/events'
+import EventDataState from '../components/EventDataState'
+import EventImage from '../components/EventImage'
+import { loadEvents, type EventLoader } from '../data/events'
+import { useEventData } from '../hooks/useEventData'
+import { usePageMetadata } from '../hooks/usePageMetadata'
 
-function Home() {
+type HomeProps = { loader?: EventLoader }
+
+function Home({ loader = loadEvents }: HomeProps) {
+  const { state, retry } = useEventData(loader)
+  usePageMetadata(
+    'Home | EventConnect',
+    'Explore fictional community event samples, browse featured experiences, and try EventConnect’s local demo registration.',
+  )
+
   return (
     <>
       <section className="hero">
@@ -19,17 +31,24 @@ function Home() {
       </section>
       <section className="featured-section" id="featured">
         <div className="section-heading">
-          <div><span className="section-label">DON'T MISS OUT</span><h2>Featured Events<span>.</span></h2><p>Explore experiences worth showing up for.</p></div>
+          <div><span className="section-label">DON'T MISS OUT</span><h2>Featured Events<span>.</span></h2><p>Explore experiences worth showing up for.</p><p className="sample-data-note">Fictional sample events for demonstration.</p></div>
           <Link to="/events" className="view-all">See all events <span>→</span></Link>
         </div>
-        <div className="events-grid">
-          {events.slice(0, 3).map((event) => (
-            <article className="event-card" key={event.id}>
-              <div className="event-image"><img src={event.image} alt={event.title} /><span className="event-category">{event.category}</span></div>
-              <div className="event-content"><h3>{event.title}</h3><div className="event-meta"><span>📅 {event.date}</span><span>📍 {event.location}</span></div><Link to={`/events/${event.id}`} className="event-link">View Details <span>→</span></Link></div>
-            </article>
-          ))}
-        </div>
+        {state.status === 'success' ? (
+          <>
+            <EventDataState state={state} onRetry={retry} />
+            <div className="events-grid">
+              {state.events.slice(0, 3).map((event) => (
+                <article className="event-card" key={event.id}>
+                  <div className="event-image"><EventImage src={event.image} alt={event.title} /><span className="event-category">{event.category}</span></div>
+                  <div className="event-content"><h3>{event.title}</h3><div className="event-meta"><span>📅 {event.date}</span><span>📍 {event.location}</span></div><Link to={`/events/${event.id}`} className="event-link">View Details <span>→</span></Link></div>
+                </article>
+              ))}
+            </div>
+          </>
+        ) : (
+          <EventDataState state={state} onRetry={retry} />
+        )}
       </section>
       <section className="benefits"><div><span className="benefit-icon">♧</span><span>Join a growing community</span></div><div><span className="benefit-icon">▦</span><span>Discover local events</span></div><div><span className="benefit-icon">☆</span><span>Never miss out</span></div></section>
     </>

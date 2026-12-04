@@ -23,10 +23,11 @@ http://localhost:5173/
 | Home | / | Implemented |
 | Events | /events | Implemented |
 | About | /about | Implemented |
-| Event Details | /events/1 | Implemented |
+| Event Details | /events/web-development-workshop | Implemented; direct navigation and refresh covered by browser tests |
 
 ## Notes
-External links should be tested in a browser before final submission.
-
-Internal routes are connected with React Router. Event details currently shows a
-placeholder screen and is intentionally outside the three-page Week 2 core scope.
+Internal routes are connected with React Router, and `vercel.json` rewrites
+direct SPA routes to the app entry point. The Events, About, Home, valid event
+details, and invalid event-details recovery routes are covered by the local
+browser suite. External documentation links listed above were not independently
+verified as part of the Week 5 checks.
